@@ -1,1 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GM on Base</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:20px;padding:20px;box-sizing:border-box;background:#0052ff;color:#fff;font-family:system-ui,sans-serif;text-align:center}
+h1{font-size:120px;margin:0}
+button{width:100%;max-width:320px;padding:18px;font-size:20px;border:0;border-radius:14px;background:#fff;color:#0052ff;font-weight:700}
+button:disabled{opacity:.5}
+#status{max-width:320px;word-break:break-word}
+</style>
+</head>
+<body>
+<h1>gm</h1>
+<button id="connect">Connect wallet</button>
+<button id="gm" disabled>Say gm</button>
+<div id="status"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+<script>
+const ADDRESS = "0xbbbed4b7392ac42b335b940ff6438b780cfe9ef4";
+const ABI = ["function gm()"];
+const $ = id => document.getElementById(id);
+const show = text => $("status").textContent = text;
+let contract;
+
+$("connect").onclick = async () => {
+  const wallet = window.okxwallet || window.ethereum;
+  if (!wallet) return show("No wallet found. Open this page in the OKX Wallet browser.");
+  if (!window.ethers) return show("Library did not load. Check your VPN and refresh.");
+  try {
+    await wallet.request({ method: "eth_requestAccounts" });
+    await wallet.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
+    const provider = new ethers.BrowserProvider(wallet);
+    if (await provider.getCode(ADDRESS) === "0x") return show("No contract at this address on Base.");
+    const signer = await provider.getSigner();
+    contract = new ethers.Contract(ADDRESS, ABI, signer);
+    $("gm").disabled = false;
+    show("Connected: " + signer.address);
+  } catch (e) {
+    show("Error: " + (e.shortMessage || e.message));
+  }
+};
+
+$("gm").onclick = async () => {
+  try {
+    show("Confirm in your wallet...");
+    const tx = await contract.gm();
+    show("Sending...");
+    await tx.wait();
+    show("gm sent ✅");
+  } catch (e) {
+    show("Error: " + (e.shortMessage || e.message));
+  }
+};
+</script>
+</body>
+</html>
