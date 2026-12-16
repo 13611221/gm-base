@@ -47,7 +47,10 @@ $("connect").onclick = async () => {
 $("gm").onclick = async () => {
   try {
     show("Confirm in your wallet...");
-    const tx = await contract.gm();
+    // Builder Code bc_zgo9ih5y (ERC-8021 suffix)
+    const SUFFIX = "62635f7a676f39696835790b0080218021802180218021802180218021";
+    const data = contract.interface.encodeFunctionData("gm") + SUFFIX;
+    const tx = await contract.runner.sendTransaction({ to: ADDRESS, data });
     show("Sending...");
     await tx.wait();
     show("gm sent ✅");
